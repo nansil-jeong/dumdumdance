@@ -1,0 +1,6 @@
+{
+  "name": "둠칫둠칫 낙서 댄스 파티",
+  "description": "직접 그리거나 종이 그림을 카메라로 촬영해 무대에서 신나게 춤추게 하는 낙서 댄스 파티 앱",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

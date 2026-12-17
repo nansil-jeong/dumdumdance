@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>둠칫둠칫 낙서 댄스 파티</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tone.js for dynamic procedural audio -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- Font Awesome for expressive icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts for playful energetic typography -->
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Outfit:wght@500;700;900&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      user-select: none;
+      -webkit-user-select: none;
+      box-sizing: border-box;
+      font-family: 'Jua', 'Outfit', sans-serif;
+    }
+    
+    /* Neon Glow & Disco effects */
+    .disco-glow {
+      box-shadow: 0 0 25px rgba(236, 72, 153, 0.45), 0 0 50px rgba(139, 92, 246, 0.35);
+    }
+    
+    .rainbow-border {
+      border-image: linear-gradient(135deg, #ff007a, #7928ca, #00f2fe, #43e97b) 1;
+    }
+
+    /* Spotlights animated in stage */
+    @keyframes spotlightMove {
+      0% { transform: rotate(-25deg) scale(1); opacity: 0.3; }
+      50% { transform: rotate(25deg) scale(1.15); opacity: 0.55; }
+      100% { transform: rotate(-25deg) scale(1); opacity: 0.3; }
+    }
+    .spotlight-1 {
+      animation: spotlightMove 4.5s ease-in-out infinite alternate;
+      transform-origin: top left;
+    }
+    .spotlight-2 {
+      animation: spotlightMove 5.2s ease-in-out infinite alternate-reverse;
+      transform-origin: top right;
+    }
+
+    /* Custom smooth scroll and button pop */
+    .btn-pop {
+      transition: all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .btn-pop:hover {
+      transform: translateY(-2px) scale(1.03);
+    }
+    .btn-pop:active {
+      transform: translateY(2px) scale(0.96);
+    }
+
+    /* Stylized scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #8b5cf6;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-white min-h-screen overflow-hidden flex flex-col justify-between">
+
+  <header class="w-full bg-slate-900/80 backdrop-blur-md border-b border-purple-500/30 px-4 py-2.5 flex items-center justify-between z-30 shadow-lg">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-pink-500 to-indigo-600 flex items-center justify-center text-xl shadow-lg shadow-pink-500/40 animate-bounce">
+        🕺
+      </div>
+      <div>
+        <h1 class="text-xl md:text-2xl font-black tracking-wider bg-clip-text text-transparent bg-gradient-to-r from-pink-400 via-yellow-300 to-cyan-400">
+          둠칫둠칫 낙서 댄스 파티!
+        </h1>
+        <p class="text-xs text-purple-300 hidden sm:block">쉬는 시간 10분 순삭! 그린 캐릭터가 신나게 춤춰요</p>
+      </div>
+    </div>
+
+    <!-- Global Stage Controls -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <!-- Music Toggle -->
+      <button id="musicToggleBtn" class="btn-pop px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl bg-purple-900/60 hover:bg-purple-800 text-yellow-300 border border-purple-400/50 flex items-center gap-2 text-sm">
+        <i id="musicIcon" class="fa-solid fa-volume-xmark"></i>
+        <span id="musicText" class="hidden xs:inline">BGM 켜기</span>
+      </button>
+
+      <!-- Stage Theme selector -->
+      <select id="stageThemeSelect" class="bg-slate-800 border border-purple-500/40 text-purple-200 text-xs sm:text-sm rounded-xl px-2.5 py-1.5 sm:py-2 focus:outline-none focus:ring-2 focus:ring-pink-500">
+        <option value="disco">✨ 네온 클럽</option>
+        <option value="chalkboard">🏫 방과후 칠판</option>
+        <option value="outerspace">🚀 우주 스테이션</option>
+      </select>
+
+      <!-- Remove Last Dancer Button -->
+      <button id="removeLastDancerBtn" title="마지막 댄서 1명 퇴장" class="btn-pop px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl bg-amber-900/60 hover:bg-amber-800 text-amber-300 border border-amber-500/40 text-xs sm:text-sm flex items-center gap-1.5">
+        <i class="fa-solid fa-user-minus"></i>
+        <span class="hidden md:inline">1명 퇴장</span>
+      </button>
+
+      <!-- Clear All Dancers -->
+      <button id="clearDancersBtn" title="모든 댄서 퇴장" class="btn-pop px-3 py-1.5 sm:px-3 sm:py-2 rounded-xl bg-rose-900/60 hover:bg-rose-800 text-rose-300 border border-rose-500/40 text-sm flex items-center gap-1.5">
+        <i class="fa-solid fa-trash-can"></i>
+        <span class="hidden md:inline">전체 퇴장</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-1 relative w-full flex flex-col md:flex-row overflow-hidden p-2 sm:p-4 gap-3 sm:gap-4">
+    
+    <!-- LEFT: 3D-ish Dynamic Dance Stage -->
+    <section id="stageContainer" class="relative flex-1 bg-gradient-to-b from-indigo-950 via-slate-900 to-black rounded-3xl overflow-hidden border-2 border-purple-500/40 disco-glow flex flex-col">
+      <!-- Ambient Spotlights -->
+      <div id="spotlight1" class="spotlight-1 pointer-events-none absolute -top-16 left-8 w-72 h-[120%] bg-gradient-to-b from-cyan-400/25 via-pink-500/10 to-transparent blur-2xl"></div>
+      <div id="spotlight2" class="spotlight-2 pointer-events-none absolute -top-16 right-8 w-72 h-[120%] bg-gradient-to-b from-yellow-300/25 via-purple-500/10 to-transparent blur-2xl"></div>
+      
+      <!-- Stage Mirror Ball Graphic -->
+      <div class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 text-center opacity-85">
+        <div class="w-10 h-10 md:w-12 md:h-12 mx-auto rounded-full bg-gradient-to-br from-yellow-200 via-pink-400 to-purple-600 shadow-lg shadow-pink-500/50 flex items-center justify-center text-xl animate-spin" style="animation-duration: 8s;">
+          🪩
+        </div>
+        <div class="w-0.5 h-6 bg-slate-400/40 mx-auto -mt-16"></div>
+      </div>
+
+      <!-- Stage Top Counter / Prompt Info -->
+      <div class="absolute top-3 left-4 z-10 bg-slate-900/70 backdrop-blur px-3 py-1 rounded-full border border-purple-500/30 text-xs text-purple-200 flex items-center gap-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        현재 댄서: <b id="dancerCountLabel" class="text-pink-400 text-sm">0</b> 명
+      </div>
+
+      <div class="absolute top-3 right-4 z-10 text-xs text-slate-300 bg-black/50 px-3 py-1 rounded-full border border-white/10 hidden sm:flex items-center gap-2">
+        <span>💡 팁: 캐릭터 머리 위 ❌를 누르면 개별 퇴장 / 드래그해서 던질 수도 있어요!</span>
+      </div>
+
+      <!-- Main Stage Canvas for Dancers & Effects -->
+      <canvas id="stageCanvas" class="w-full h-full flex-1 block cursor-grab active:cursor-grabbing"></canvas>
+
+      <!-- Empty State Hint (Shown when 0 dancers) -->
+      <div id="emptyHint" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-4 transition-opacity duration-300">
+        <div class="text-5xl md:text-6xl mb-3 animate-bounce">🎨 ➡️ 🕺</div>
+        <p class="text-lg md:text-xl font-bold text-pink-300 drop-shadow">오른쪽(또는 아래)에서 손그림을 그려보세요!</p>
+        <p class="text-xs md:text-sm text-slate-400 mt-1 max-w-sm">눈, 코, 입, 팔다리를 그리고 [춤추게 하기!]를 누르면 무대에 바로 등장해 신나게 춤을 춥니다.</p>
+      </div>
+
+      <!-- Stage Floor Perspective Grid line overlay -->
+      <div class="pointer-events-none absolute bottom-0 left-0 right-0 h-28 bg-gradient-to-t from-purple-950/60 to-transparent border-t border-purple-500/20"></div>
+    </section>
+
+    <!-- RIGHT/BOTTOM: Drawing Studio Panel -->
+    <aside class="w-full md:w-[380px] lg:w-[420px] bg-slate-900/90 backdrop-blur-md rounded-3xl border-2 border-purple-500/40 p-3 sm:p-4 flex flex-col gap-3 shadow-2xl flex-shrink-0">
+      
+      <!-- Studio Header -->
+      <div class="flex items-center justify-between pb-1 border-b border-slate-700/60">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">✏️</span>
+          <h2 class="text-base sm:text-lg font-bold text-yellow-300">캐릭터 그리기 스튜디오</h2>
+        </div>
+        <div class="flex gap-1">
+          <button id="drawUndoBtn" title="되돌리기 (Ctrl+Z)" class="btn-pop px-2.5 py-1 text-xs bg-slate-800 hover:bg-slate-700 rounded-lg text-slate-200 border border-slate-600">
+            <i class="fa-solid fa-rotate-left mr-1"></i> 되돌리기
+          </button>
+          <button id="drawClearBtn" title="전체 지우기" class="btn-pop px-2.5 py-1 text-xs bg-rose-950/50 hover:bg-rose-900 rounded-lg text-rose-300 border border-rose-800/60">
+            <i class="fa-solid fa-eraser mr-1"></i> 새로 그리기
+          </button>
+        </div>
+      </div>
+
+      <!-- Drawing Canvas Area -->
+      <div class="relative w-full aspect-square bg-slate-950 rounded-2xl overflow-hidden border-2 border-dashed border-slate-700 shadow-inner group">
+        <canvas id="paintCanvas" class="w-full h-full block touch-none cursor-crosshair bg-white"></canvas>
+        
+        <!-- Canvas Grid Guide watermark -->
+        <div class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-10">
+          <span class="text-6xl text-slate-900 font-black">+</span>
+        </div>
+      </div>
+
+      <!-- Tools: Color Palette & Brush Size -->
+      <div class="flex flex-col gap-2">
+        <!-- Palette Colors -->
+        <div class="flex items-center justify-between gap-1 overflow-x-auto py-1">
+          <span class="text-xs text-slate-400 font-sans mr-1">색상</span>
+          <div id="paletteContainer" class="flex items-center gap-2">
+            <!-- Dynamically generated colors with active indicators -->
+          </div>
+          <!-- Eraser Mode Button -->
+          <button id="eraserBtn" class="btn-pop px-2.5 py-1.5 rounded-xl border border-slate-600 bg-slate-800 text-xs flex items-center gap-1 text-slate-200" title="지우개">
+            <i class="fa-solid fa-eraser"></i> 지우개
+          </button>
+        </div>
+
+        <!-- Brush Thickness & Random Quick Template -->
+        <div class="flex items-center justify-between gap-3 pt-1">
+          <div class="flex items-center gap-2 flex-1">
+            <span class="text-xs text-slate-400 font-sans">굵기</span>
+            <input id="brushSize" type="range" min="3" max="30" value="8" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer accent-pink-500">
+            <span id="brushSizeVal" class="text-xs text-purple-300 w-5 text-right font-mono">8</span>
+          </div>
+          <!-- Camera Photo Upload (Hidden Input) -->
+          <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden">
+          <!-- Camera Capture Button -->
+          <button id="cameraBtn" title="종이에 그린 그림을 카메라로 찍기" class="btn-pop text-xs bg-emerald-900/70 hover:bg-emerald-800 px-2.5 py-1.5 rounded-xl border border-emerald-500/40 text-emerald-300 flex items-center gap-1">
+            <i class="fa-solid fa-camera"></i> 촬영
+          </button>
+          <!-- Quick Doodle Helpers for students in a hurry -->
+          <button id="quickPresetBtn" class="btn-pop text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-xl border border-purple-500/30 text-cyan-300 flex items-center gap-1">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> 깜짝 예시
+          </button>
+        </div>
+      </div>
+
+      <!-- Dance Style Selection Selector -->
+      <div class="bg-slate-950/60 p-2.5 rounded-2xl border border-slate-800 flex items-center justify-between gap-2">
+        <span class="text-xs text-slate-300">댄스 스타일:</span>
+        <div class="grid grid-cols-4 gap-1 flex-1">
+          <button data-dance="bounce" class="dance-style-btn active-dance text-xs py-1.5 rounded-lg font-bold bg-pink-600 text-white shadow">
+            방방뜀
+          </button>
+          <button data-dance="hiphop" class="dance-style-btn text-xs py-1.5 rounded-lg font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
+            둠칫쉐킷
+          </button>
+          <button data-dance="jelly" class="dance-style-btn text-xs py-1.5 rounded-lg font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
+            젤리회전
+          </button>
+          <button data-dance="moonwalk" class="dance-style-btn text-xs py-1.5 rounded-lg font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
+            문워크
+          </button>
+        </div>
+      </div>
+
+      <!-- SUBMIT BUTTON: Turn sketch into dancing avatar! -->
+      <button id="spawnDancerBtn" class="btn-pop w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-pink-500 via-purple-600 to-indigo-600 hover:from-pink-400 hover:to-indigo-500 text-white font-black text-lg md:text-xl shadow-xl shadow-pink-600/30 flex items-center justify-center gap-2 border border-pink-300/30 transition-all">
+        <i class="fa-solid fa-wand-magic-sparkles text-yellow-300 animate-spin" style="animation-duration: 4s;"></i>
+        <span>무대로 출격! 춤추게 하기 🕺</span>
+      </button>
+
+    </aside>
+  </main>
+
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 border-2 border-pink-500 text-white px-5 py-2.5 rounded-2xl shadow-2xl transition-all duration-300 opacity-0 pointer-events-none translate-y-4 text-sm font-bold flex items-center gap-2">
+    <i class="fa-solid fa-circle-info text-pink-400"></i>
+    <span id="toastMsg">알림 메시지</span>
+  </div>
+
+  <!-- Live Camera Capture Modal -->
+  <div id="cameraModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border-2 border-emerald-500/60 rounded-3xl p-4 flex flex-col gap-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-emerald-300 flex items-center gap-2">
+          <i class="fa-solid fa-camera"></i> 종이 그림 카메라로 찍기
+        </h3>
+        <button id="closeCameraModalBtn" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="relative w-full aspect-square bg-black rounded-2xl overflow-hidden border border-slate-700">
+        <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover"></video>
+        <div class="pointer-events-none absolute inset-4 border-2 border-dashed border-emerald-400/50 rounded-xl flex items-end justify-center pb-2">
+          <span class="text-xs bg-black/60 text-emerald-200 px-2.5 py-1 rounded-full">밝은 곳에서 그림을 네모 안에 맞춰주세요</span>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button id="capturePhotoBtn" class="btn-pop flex-1 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-base flex items-center justify-center gap-2 shadow-lg">
+          <i class="fa-solid fa-circle-dot"></i> 찰칵! 찍기
+        </button>
+        <button id="fallbackFileBtn" title="파일에서 이미지 선택" class="btn-pop px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm border border-slate-600">
+          <i class="fa-solid fa-folder-open"></i> 파일
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* Global Application State */
+    const state = {
+      isMusicPlaying: false,
+      brushColor: '#000000',
+      brushSize: 8,
+      isEraser: false,
+      selectedDance: 'bounce',
+      stageTheme: 'disco',
+      dancers: [],
+      particles: [],
+      drawingHistory: [],
+      historyIndex: -1,
+      isDrawing: false,
+      lastDrawPos: { x: 0, y: 0 },
+      beatTick: 0,
+      activeDragDancer: null,
+      dragOffset: { x: 0, y: 0 }
+    };
+
+    /* Available Color Palette */
+    const PALETTE = [
+      '#000000', // 검정
+      '#ef4444', // 빨강
+      '#f97316', // 주황
+      '#eab308', // 노랑
+      '#22c55e', // 초록
+      '#06b6d4', // 하늘
+      '#3b82f6', // 파랑
+      '#a855f7', // 보라
+      '#ec4899', // 핑크
+      '#78350f'  // 갈색
+    ];
+
+    /* DOM Selectors */
+    const paintCanvas = document.getElementById('paintCanvas');
+    const paintCtx = paintCanvas.getContext('2d');
+    const stageCanvas = document.getElementById('stageCanvas');
+    const stageCtx = stageCanvas.getContext('2d');
+    const stageContainer = document.getElementById('stageContainer');
+    const spawnBtn = document.getElementById('spawnDancerBtn');
+    const brushSizeSlider = document.getElementById('brushSize');
+    const brushSizeVal = document.getElementById('brushSizeVal');
+    const drawClearBtn = document.getElementById('drawClearBtn');
+    const drawUndoBtn = document.getElementById('drawUndoBtn');
+    const eraserBtn = document.getElementById('eraserBtn');
+    const cameraBtn = document.getElementById('cameraBtn');
+    const cameraInput = document.getElementById('cameraInput');
+    const cameraModal = document.getElementById('cameraModal');
+    const cameraVideo = document.getElementById('cameraVideo');
+    const closeCameraModalBtn = document.getElementById('closeCameraModalBtn');
+    const capturePhotoBtn = document.getElementById('capturePhotoBtn');
+    const fallbackFileBtn = document.getElementById('fallbackFileBtn');
+    let activeCameraStream = null;
+    const quickPresetBtn = document.getElementById('quickPresetBtn');
+    const musicToggleBtn = document.getElementById('musicToggleBtn');
+    const musicIcon = document.getElementById('musicIcon');
+    const musicText = document.getElementById('musicText');
+    const clearDancersBtn = document.getElementById('clearDancersBtn');
+    const removeLastDancerBtn = document.getElementById('removeLastDancerBtn');
+    const dancerCountLabel = document.getElementById('dancerCountLabel');
+    const emptyHint = document.getElementById('emptyHint');
+    const stageThemeSelect = document.getElementById('stageThemeSelect');
+    const toast = document.getElementById('toast');
+    const toastMsg = document.getElementById('toastMsg');
+    let hoveredDancer = null;
+
+    let synthBass, synthLead, drumPlayer, drumLoop;
+    let audioInitialized = false;
+
+    function initToneAudio() {
+      if (audioInitialized) return;
+      try {
+        // Upbeat Disco/Synthwave rhythm generators
+        synthBass = new Tone.MonoSynth({
+          oscillator: { type: "sawtooth" },
+          envelope: { attack: 0.01, decay: 0.2, sustain: 0.1, release: 0.2 },
+          filterEnvelope: { attack: 0.01, decay: 0.1, sustain: 0.2, min: 200, max: 2000 }
+        }).toDestination();
+        synthBass.volume.value = -8;
+
+        synthLead = new Tone.PolySynth(Tone.Synth, {
+          oscillator: { type: "triangle" },
+          envelope: { attack: 0.02, decay: 0.15, sustain: 0.2, release: 0.4 }
+        }).toDestination();
+        synthLead.volume.value = -12;
+
+        const noiseSynth = new Tone.NoiseSynth({
+          noise: { type: 'white' },
+          envelope: { attack: 0.001, decay: 0.1, sustain: 0 }
+        }).toDestination();
+        noiseSynth.volume.value = -16;
+
+        // Funky Bassline Loop
+        const bassNotes = ["C2", "C2", "D#2", "F2", "G2", "F2", "D#2", "A#1"];
+        let step = 0;
+
+        drumLoop = new Tone.Loop((time) => {
+          // Bass
+          const note = bassNotes[step % bassNotes.length];
+          synthBass.triggerAttackRelease(note, "16n", time);
+
+          // Snare / Clap on beat 2 and 4
+          if (step % 4 === 2) {
+            noiseSynth.triggerAttackRelease("16n", time);
+          }
+
+          // Funk Melody Stabs
+          if (step % 8 === 0 || step % 8 === 3 || step % 8 === 6) {
+            const chords = [["C4", "G4"], ["D#4", "A#4"], ["F4", "C5"]];
+            const chord = chords[Math.floor(step / 3) % chords.length];
+            synthLead.triggerAttackRelease(chord, "8n", time);
+          }
+
+          step++;
+        }, "8n");
+
+        Tone.Transport.bpm.value = 126;
+        audioInitialized = true;
+      } catch (err) {
+        console.warn("Audio initialization postponed until user action.", err);
+      }
+    }
+
+    async function toggleMusic() {
+      try {
+        if (!audioInitialized) {
+          await Tone.start();
+          initToneAudio();
+        }
+
+        if (!state.isMusicPlaying) {
+          Tone.Transport.start();
+          drumLoop.start(0);
+          state.isMusicPlaying = true;
+          musicIcon.className = "fa-solid fa-volume-high text-pink-400";
+          musicText.innerText = "BGM 끄기";
+          showToast("🎵 신나는 댄스 비트 ON! 박자에 맞춰 춤춰요!");
+        } else {
+          drumLoop.stop();
+          Tone.Transport.stop();
+          state.isMusicPlaying = false;
+          musicIcon.className = "fa-solid fa-volume-xmark";
+          musicText.innerText = "BGM 켜기";
+          showToast("음악 정지");
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    // Sound FX: Spawn whoosh pop
+    function playSpawnSound() {
+      if (!audioInitialized) return;
+      try {
+        const pop = new Tone.MembraneSynth().toDestination();
+        pop.volume.value = -6;
+        pop.triggerAttackRelease("C4", "16n");
+        setTimeout(() => pop.triggerAttackRelease("G4", "16n"), 80);
+      } catch (e) {}
+    }
+
+    // Sound FX: Cheer Boing
+    function playBoingSound() {
+      if (!audioInitialized) return;
+      try {
+        const boing = new Tone.FMSynth({
+          harmonicity: 3,
+          modulationIndex: 10,
+          envelope: { attack: 0.01, decay: 0.3 }
+        }).toDestination();
+        boing.volume.value = -10;
+        boing.triggerAttackRelease("E5", "8n");
+      } catch (e) {}
+    }
+
+    function playPoofTypeSound() {
+      if (!audioInitialized) return;
+      try {
+        const synth = new Tone.MembraneSynth().toDestination();
+        synth.volume.value = -7;
+        synth.triggerAttackRelease("G2", "8n");
+      } catch (e) {}
+    }
+
+    function initPaintCanvas() {
+      const rect = paintCanvas.getBoundingClientRect();
+      // Double resolution for crisp doodles on mobile Retina screens
+      const size = Math.min(rect.width || 380, 420);
+      paintCanvas.width = size * 2;
+      paintCanvas.height = size * 2;
+      paintCtx.scale(2, 2);
+
+      // Default canvas background is clean white with smooth round brush
+      paintCtx.fillStyle = '#ffffff';
+      paintCtx.fillRect(0, 0, size, size);
+      paintCtx.lineCap = 'round';
+      paintCtx.lineJoin = 'round';
+
+      saveDrawHistory();
+    }
+
+    function saveDrawHistory() {
+      // Keep up to 15 history snapshots
+      if (state.historyIndex < state.drawingHistory.length - 1) {
+        state.drawingHistory = state.drawingHistory.slice(0, state.historyIndex + 1);
+      }
+      state.drawingHistory.push(paintCtx.getImageData(0, 0, paintCanvas.width, paintCanvas.height));
+      if (state.drawingHistory.length > 15) {
+        state.drawingHistory.shift();
+      }
+      state.historyIndex = state.drawingHistory.length - 1;
+    }
+
+    function undoDraw() {
+      if (state.historyIndex > 0) {
+        state.historyIndex--;
+        const previousState = state.drawingHistory[state.historyIndex];
+        paintCtx.putImageData(previousState, 0, 0);
+        showToast("이전 획을 되돌렸습니다 ↩️");
+      } else {
+        showToast("되돌릴 선이 없습니다.");
+      }
+    }
+
+    function clearPaintCanvas() {
+      const width = paintCanvas.width / 2;
+      const height = paintCanvas.height / 2;
+      paintCtx.fillStyle = '#ffffff';
+      paintCtx.fillRect(0, 0, width, height);
+      saveDrawHistory();
+      showToast("새 캔버스가 준비되었습니다 ✨");
+    }
+
+    function getCanvasCoordinates(e) {
+      const rect = paintCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) * (paintCanvas.width / 2 / rect.width),
+        y: (clientY - rect.top) * (paintCanvas.height / 2 / rect.height)
+      };
+    }
+
+    function startDrawing(e) {
+      e.preventDefault();
+      state.isDrawing = true;
+      const coords = getCanvasCoordinates(e);
+      state.lastDrawPos = coords;
+
+      // Single dot tap
+      paintCtx.beginPath();
+      paintCtx.strokeStyle = state.isEraser ? '#ffffff' : state.brushColor;
+      paintCtx.lineWidth = state.brushSize;
+      paintCtx.arc(coords.x, coords.y, state.brushSize / 2, 0, Math.PI * 2);
+      paintCtx.fillStyle = state.isEraser ? '#ffffff' : state.brushColor;
+      paintCtx.fill();
+    }
+
+    function drawStroke(e) {
+      if (!state.isDrawing) return;
+      e.preventDefault();
+      const coords = getCanvasCoordinates(e);
+
+      paintCtx.beginPath();
+      paintCtx.moveTo(state.lastDrawPos.x, state.lastDrawPos.y);
+      paintCtx.lineTo(coords.x, coords.y);
+      paintCtx.strokeStyle = state.isEraser ? '#ffffff' : state.brushColor;
+      paintCtx.lineWidth = state.brushSize;
+      paintCtx.stroke();
+
+      state.lastDrawPos = coords;
+    }
+
+    function stopDrawing() {
+      if (state.isDrawing) {
+        state.isDrawing = false;
+        saveDrawHistory();
+      }
+    }
+
+    function setupPaletteUI() {
+      const container = document.getElementById('paletteContainer');
+      container.innerHTML = '';
+      PALETTE.forEach((color, idx) => {
+        const btn = document.createElement('button');
+        btn.className = `w-7 h-7 sm:w-8 sm:h-8 rounded-full border-2 transition-transform btn-pop flex items-center justify-center ${
+          color === state.brushColor && !state.isEraser ? 'scale-110 border-white ring-2 ring-pink-500' : 'border-slate-700'
+        }`;
+        btn.style.backgroundColor = color;
+        btn.onclick = () => {
+          state.brushColor = color;
+          state.isEraser = false;
+          eraserBtn.classList.remove('bg-pink-600', 'text-white', 'border-pink-400');
+          setupPaletteUI();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    // Fun quick preset templates for students
+    function drawRandomPreset() {
+      clearPaintCanvas();
+      const w = paintCanvas.width / 2;
+      const h = paintCanvas.height / 2;
+      const presets = ['cat', 'starman', 'alien'];
+      const chosen = presets[Math.floor(Math.random() * presets.length)];
+
+      paintCtx.lineWidth = 8;
+      paintCtx.strokeStyle = '#000000';
+      paintCtx.fillStyle = '#000000';
+
+      if (chosen === 'cat') {
+        // Cute Doodled Kitty
+        paintCtx.beginPath();
+        paintCtx.arc(w / 2, h / 2 - 20, 50, 0, Math.PI * 2); // head
+        paintCtx.stroke();
+        // ears
+        paintCtx.beginPath();
+        paintCtx.moveTo(w / 2 - 40, h / 2 - 55);
+        paintCtx.lineTo(w / 2 - 25, h / 2 - 95);
+        paintCtx.lineTo(w / 2 - 10, h / 2 - 68);
+        paintCtx.stroke();
+        paintCtx.beginPath();
+        paintCtx.moveTo(w / 2 + 10, h / 2 - 68);
+        paintCtx.lineTo(w / 2 + 25, h / 2 - 95);
+        paintCtx.lineTo(w / 2 + 40, h / 2 - 55);
+        paintCtx.stroke();
+        // eyes & whiskers
+        paintCtx.fillRect(w / 2 - 22, h / 2 - 25, 8, 8);
+        paintCtx.fillRect(w / 2 + 14, h / 2 - 25, 8, 8);
+        paintCtx.beginPath();
+        paintCtx.arc(w / 2, h / 2 - 10, 8, 0, Math.PI); // smile
+        paintCtx.stroke();
+        // body & tail
+        paintCtx.beginPath();
+        paintCtx.moveTo(w / 2, h / 2 + 30);
+        paintCtx.lineTo(w / 2, h / 2 + 95); // spine
+        paintCtx.moveTo(w / 2, h / 2 + 50);
+        paintCtx.lineTo(w / 2 - 45, h / 2 + 30); // arm L
+        paintCtx.moveTo(w / 2, h / 2 + 50);
+        paintCtx.lineTo(w / 2 + 45, h / 2 + 30); // arm R
+        paintCtx.moveTo(w / 2, h / 2 + 95);
+        paintCtx.lineTo(w / 2 - 30, h / 2 + 145); // leg L
+        paintCtx.moveTo(w / 2, h / 2 + 95);
+        paintCtx.lineTo(w / 2 + 30, h / 2 + 145); // leg R
+        paintCtx.stroke();
+      } else if (chosen === 'starman') {
+        // Star Hero
+        paintCtx.strokeStyle = '#f97316';
+        paintCtx.beginPath();
+        const cx = w / 2, cy = h / 2 - 10;
+        const spikes = 5, outer = 70, inner = 32;
+        let rot = Math.PI / 2 * 3;
+        let step = Math.PI / spikes;
+        paintCtx.moveTo(cx, cy - outer);
+        for (let i = 0; i < spikes; i++) {
+          let x = cx + Math.cos(rot) * outer;
+          let y = cy + Math.sin(rot) * outer;
+          paintCtx.lineTo(x, y);
+          rot += step;
+          x = cx + Math.cos(rot) * inner;
+          y = cy + Math.sin(rot) * inner;
+          paintCtx.lineTo(x, y);
+          rot += step;
+        }
+        paintCtx.closePath();
+        paintCtx.stroke();
+        // cute sunglasses
+        paintCtx.fillStyle = '#000000';
+        paintCtx.fillRect(cx - 30, cy - 15, 24, 14);
+        paintCtx.fillRect(cx + 6, cy - 15, 24, 14);
+        paintCtx.strokeRect(cx - 32, cy - 16, 64, 16);
+      } else {
+        // Jelly Robot
+        paintCtx.strokeStyle = '#06b6d4';
+        paintCtx.strokeRect(w / 2 - 45, h / 2 - 70, 90, 75); // Head
+        paintCtx.beginPath();
+        paintCtx.moveTo(w / 2, h / 2 - 70);
+        paintCtx.lineTo(w / 2, h / 2 - 95); // antenna
+        paintCtx.arc(w / 2, h / 2 - 100, 6, 0, Math.PI * 2);
+        paintCtx.stroke();
+        // big cartoon eyes
+        paintCtx.beginPath();
+        paintCtx.arc(w / 2 - 20, h / 2 - 35, 12, 0, Math.PI*2);
+        paintCtx.arc(w / 2 + 20, h / 2 - 35, 12, 0, Math.PI*2);
+        paintCtx.stroke();
+        paintCtx.fillStyle = '#ef4444';
+        paintCtx.fillRect(w / 2 - 15, h / 2 - 15, 30, 8);
+        // legs
+        paintCtx.beginPath();
+        paintCtx.moveTo(w / 2 - 25, h / 2 + 5);
+        paintCtx.lineTo(w / 2 - 35, h / 2 + 65);
+        paintCtx.moveTo(w / 2 + 25, h / 2 + 5);
+        paintCtx.lineTo(w / 2 + 35, h / 2 + 65);
+        paintCtx.stroke();
+      }
+      saveDrawHistory();
+      showToast("재미있는 예시 그림이 소환되었습니다! 🪄");
+    }
+
+    /**
+     * Handle camera photo or image file upload.
+     * Draws the image centered onto the paint canvas with contrast boost
+     * so paper shadows become pure white and disappear during sprite extraction.
+     */
+    function drawImageWithPaperCleanup(source, srcW, srcH) {
+      const w = paintCanvas.width / 2;
+      const h = paintCanvas.height / 2;
+
+      // Clear canvas to pure white
+      paintCtx.fillStyle = '#ffffff';
+      paintCtx.fillRect(0, 0, w, h);
+
+      // Fit image inside canvas while keeping aspect ratio
+      const scale = Math.min((w - 20) / srcW, (h - 20) / srcH);
+      const drawW = srcW * scale;
+      const drawH = srcH * scale;
+      const offsetX = (w - drawW) / 2;
+      const offsetY = (h - drawH) / 2;
+
+      paintCtx.drawImage(source, offsetX, offsetY, drawW, drawH);
+
+      // Paper background cleanup: brighten light gray/beige paper to pure white
+      const rawData = paintCtx.getImageData(0, 0, paintCanvas.width, paintCanvas.height);
+      const d = rawData.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i];
+        const g = d[i + 1];
+        const b = d[i + 2];
+        const brightness = (r * 0.299 + g * 0.587 + b * 0.114);
+        if (brightness > 175) {
+          d[i] = 255;
+          d[i + 1] = 255;
+          d[i + 2] = 255;
+        }
+      }
+      paintCtx.putImageData(rawData, 0, 0);
+
+      saveDrawHistory();
+      showToast("📸 사진 불러오기 완료! 지우개로 다듬거나 바로 출격시켜 보세요!");
+    }
+
+    async function openCameraModal() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast("이 브라우저는 실시간 카메라를 지원하지 않아 파일 선택을 엽니다.");
+        cameraInput.click();
+        return;
+      }
+      try {
+        activeCameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        cameraVideo.srcObject = activeCameraStream;
+        cameraModal.classList.remove('hidden');
+      } catch (err) {
+        console.warn("Camera access denied or unavailable:", err);
+        showToast("카메라 권한이 없거나 기기를 찾을 수 없어 파일 선택을 엽니다.");
+        cameraInput.click();
+      }
+    }
+
+    function closeCameraModal() {
+      if (activeCameraStream) {
+        activeCameraStream.getTracks().forEach(track => track.stop());
+        activeCameraStream = null;
+      }
+      cameraVideo.srcObject = null;
+      cameraModal.classList.add('hidden');
+    }
+
+    function captureFromVideo() {
+      if (!cameraVideo.videoWidth || !cameraVideo.videoHeight) return;
+      drawImageWithPaperCleanup(cameraVideo, cameraVideo.videoWidth, cameraVideo.videoHeight);
+      closeCameraModal();
+    }
+
+    function handleCameraUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        const img = new Image();
+        img.onload = function() {
+          drawImageWithPaperCleanup(img, img.width, img.height);
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(file);
+      // Reset input so the same file/photo can be selected again if needed
+      e.target.value = '';
+    }
+
+    function extractCharacterSprite() {
+      const w = paintCanvas.width;
+      const h = paintCanvas.height;
+      const imgData = paintCtx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+
+      let minX = w, minY = h, maxX = 0, maxY = 0;
+      let nonWhitePixelCount = 0;
+
+      // Scan for drawn pixels (any pixel differing substantially from pure white canvas)
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const idx = (y * w + x) * 4;
+          const r = data[idx];
+          const g = data[idx + 1];
+          const b = data[idx + 2];
+          const a = data[idx + 3];
+
+          // If not near pure white (#f0f0f0 threshold)
+          if (a > 30 && (r < 240 || g < 240 || b < 240)) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+            nonWhitePixelCount++;
+          }
+        }
+      }
+
+      // Check if user drew anything
+      if (nonWhitePixelCount < 60) {
+        showToast("⚠️ 먼저 캔버스에 캐릭터를 그려주세요!");
+        return null;
+      }
+
+      // Add a generous boundary padding
+      const pad = 16;
+      minX = Math.max(0, minX - pad);
+      minY = Math.max(0, minY - pad);
+      maxX = Math.min(w - 1, maxX + pad);
+      maxY = Math.min(h - 1, maxY + pad);
+
+      const cropW = maxX - minX + 1;
+      const cropH = maxY - minY + 1;
+
+      // Create an offscreen canvas to process transparent background
+      const offscreen = document.createElement('canvas');
+      offscreen.width = cropW;
+      offscreen.height = cropH;
+      const offCtx = offscreen.getContext('2d');
+
+      const croppedData = paintCtx.getImageData(minX, minY, cropW, cropH);
+      const cData = croppedData.data;
+
+      // Turn white and near-white pixels into alpha 0
+      for (let i = 0; i < cData.length; i += 4) {
+        const r = cData[i];
+        const g = cData[i + 1];
+        const b = cData[i + 2];
+        // Near-white or white transparent knock-out
+        if (r > 230 && g > 230 && b > 230) {
+          cData[i + 3] = 0;
+        }
+      }
+      offCtx.putImageData(croppedData, 0, 0);
+
+      // Create high performance Image Bitmap
+      const spriteImg = new Image();
+      spriteImg.src = offscreen.toDataURL();
+
+      return {
+        image: spriteImg,
+        width: cropW / 2,
+        height: cropH / 2
+      };
+    }
+
+    class Dancer {
+      constructor(sprite, style) {
+        this.sprite = sprite;
+        this.danceStyle = style; // 'bounce', 'hiphop', 'jelly', 'moonwalk'
+        
+        // Adaptive sizing based on stage height
+        const targetH = Math.min(Math.max(sprite.height, 90), 160);
+        const aspect = sprite.width / sprite.height;
+        this.w = targetH * aspect;
+        this.h = targetH;
+
+        // Position spawn
+        const rect = stageCanvas.getBoundingClientRect();
+        this.x = (rect.width * 0.2) + Math.random() * (rect.width * 0.6);
+        this.groundY = rect.height - 40 - (Math.random() * 80);
+        this.y = this.groundY;
+
+        // Physics & Animation
+        this.vx = (Math.random() - 0.5) * 1.5;
+        this.vy = 0;
+        this.rotation = 0;
+        this.scaleX = 1;
+        this.scaleY = 1;
+        this.phase = Math.random() * Math.PI * 2;
+        this.speed = 0.08 + Math.random() * 0.04;
+        this.bounceHeight = 35 + Math.random() * 25;
+        this.colorShadow = ['#ff007f', '#00e5ff', '#ffeb3b', '#76ff03'][Math.floor(Math.random() * 4)];
+        this.name = '댄서 #' + (state.dancers.length + 1);
+        this.isDragged = false;
+        this.squishEffect = 1;
+        this.deleteBtnRadius = 14;
+      }
+
+      update(time) {
+        if (this.isDragged) return;
+
+        this.phase += this.speed;
+
+        // Dance Variations
+        switch (this.danceStyle) {
+          case 'bounce':
+            const jumpCycle = Math.abs(Math.sin(this.phase));
+            this.y = this.groundY - (jumpCycle * this.bounceHeight);
+            this.rotation = Math.sin(this.phase * 0.5) * 0.15;
+            this.scaleY = 1 + (0.35 * (jumpCycle - 0.5));
+            this.scaleX = 1 - (0.25 * (jumpCycle - 0.5));
+            break;
+
+          case 'hiphop':
+            this.y = this.groundY - Math.abs(Math.sin(this.phase * 2)) * 12;
+            this.rotation = Math.sin(this.phase) * 0.35;
+            this.scaleX = 1 + Math.sin(this.phase * 2) * 0.15;
+            this.scaleY = 1 - Math.sin(this.phase * 2) * 0.1;
+            this.x += Math.sin(this.phase * 0.8) * 1.2;
+            break;
+
+          case 'jelly':
+            this.y = this.groundY - Math.sin(this.phase * 1.5) * 18;
+            this.rotation = Math.sin(this.phase * 1.2) * 0.6;
+            this.scaleX = Math.cos(this.phase * 2) * 0.9;
+            this.scaleY = 1 + Math.sin(this.phase * 3) * 0.2;
+            break;
+
+          case 'moonwalk':
+            this.x += (Math.sin(this.phase * 0.5) > 0 ? 1.8 : -1.8);
+            this.y = this.groundY - Math.abs(Math.sin(this.phase * 2)) * 8;
+            this.rotation = (this.vx > 0 ? 0.18 : -0.18);
+            this.scaleX = (this.vx > 0 ? 1 : -1);
+            this.scaleY = 1 + Math.sin(this.phase * 4) * 0.08;
+            break;
+        }
+
+        const canvasW = stageCanvas.width / (window.devicePixelRatio || 1);
+        if (this.x < 30) this.x = canvasW - 40;
+        if (this.x > canvasW - 30) this.x = 40;
+      }
+
+      getDeleteBtnPos() {
+        return {
+          x: this.x + (this.w / 2) + 2,
+          y: this.y - (this.h / 2) - 4
+        };
+      }
+
+      isDeleteBtnClicked(px, py) {
+        const btnPos = this.getDeleteBtnPos();
+        const dist = Math.hypot(px - btnPos.x, py - btnPos.y);
+        return dist <= this.deleteBtnRadius + 6; // Hit target margin
+      }
+
+      draw(ctx) {
+        if (!this.sprite.image.complete) return;
+
+        ctx.save();
+        ctx.translate(this.x, this.y);
+
+        // Ground stage shadow
+        ctx.save();
+        const shadowScale = Math.max(0.3, 1 - (this.groundY - this.y) / 120);
+        ctx.scale(shadowScale * Math.abs(this.scaleX), shadowScale * 0.35);
+        ctx.beginPath();
+        ctx.arc(0, this.h / 2, this.w * 0.5, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.fill();
+        ctx.restore();
+
+        // Dance Character Transform
+        ctx.rotate(this.rotation);
+        ctx.scale(this.scaleX, this.scaleY);
+
+        ctx.shadowColor = this.colorShadow;
+        ctx.shadowBlur = 18;
+
+        ctx.drawImage(
+          this.sprite.image,
+          -this.w / 2,
+          -this.h / 2,
+          this.w,
+          this.h
+        );
+
+        ctx.restore();
+
+        // Draw Floating individual 'Delete (X)' Badge over head
+        const bPos = this.getDeleteBtnPos();
+        ctx.save();
+        ctx.translate(bPos.x, bPos.y);
+
+        // Badge background
+        ctx.beginPath();
+        ctx.arc(0, 0, this.deleteBtnRadius, 0, Math.PI * 2);
+        ctx.fillStyle = '#e11d48';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        // Badge 'X' icon
+        ctx.beginPath();
+        const iconS = 5;
+        ctx.moveTo(-iconS, -iconS);
+        ctx.lineTo(iconS, iconS);
+        ctx.moveTo(iconS, -iconS);
+        ctx.lineTo(-iconS, iconS);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      containsPoint(px, py) {
+        const left = this.x - this.w / 2;
+        const right = this.x + this.w / 2;
+        const top = this.y - this.h / 2;
+        const bottom = this.y + this.h / 2;
+        return px >= left && px <= right && py >= top && py <= bottom;
+      }
+    }
+
+    class StageParticle {
+      constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.vx = (Math.random() - 0.5) * 8;
+        this.vy = -Math.random() * 8 - 3;
+        this.size = Math.random() * 8 + 4;
+        this.color = color || ['#ec4899', '#3b82f6', '#facc15', '#a855f7', '#22c55e'][Math.floor(Math.random() * 5)];
+        this.alpha = 1;
+        this.rotation = Math.random() * Math.PI;
+        this.rotSpeed = (Math.random() - 0.5) * 0.2;
+      }
+
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vy += 0.25; // gravity
+        this.rotation += this.rotSpeed;
+        this.alpha -= 0.02;
+      }
+
+      draw(ctx) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, this.alpha);
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rotation);
+        ctx.fillStyle = this.color;
+        ctx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size * 0.6);
+        ctx.restore();
+      }
+    }
+
+    function burstConfetti(x, y, count = 25) {
+      for (let i = 0; i < count; i++) {
+        state.particles.push(new StageParticle(x, y));
+      }
+    }
+
+    function resizeStage() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = stageContainer.getBoundingClientRect();
+      stageCanvas.width = rect.width * dpr;
+      stageCanvas.height = rect.height * dpr;
+      stageCtx.scale(dpr, dpr);
+
+      // Reposition dancers safely inside canvas
+      state.dancers.forEach(dancer => {
+        dancer.groundY = rect.height - 50 - (Math.random() * 70);
+      });
+    }
+
+    function renderStageTheme(ctx, width, height) {
+      if (state.stageTheme === 'disco') {
+        // Neon Night Club Floor
+        const grad = ctx.createLinearGradient(0, 0, 0, height);
+        grad.addColorStop(0, '#0f051d');
+        grad.addColorStop(0.6, '#180b33');
+        grad.addColorStop(1, '#05010a');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+
+        // Perspective grid lines on stage floor
+        ctx.strokeStyle = 'rgba(236, 72, 153, 0.25)';
+        ctx.lineWidth = 1.5;
+        const horizon = height * 0.65;
+        for (let i = -width; i <= width * 2; i += 70) {
+          ctx.beginPath();
+          ctx.moveTo(width / 2, horizon);
+          ctx.lineTo(i, height);
+          ctx.stroke();
+        }
+        for (let y = horizon; y <= height; y += (height - horizon) / 6) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+          ctx.stroke();
+        }
+      } else if (state.stageTheme === 'chalkboard') {
+        // School Classroom Chalkboard
+        ctx.fillStyle = '#1c3829';
+        ctx.fillRect(0, 0, width, height);
+        // Chalk dusty texture
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.strokeRect(10, 10, width - 20, height - 20);
+        ctx.fillStyle = 'rgba(255,255,255,0.15)';
+        ctx.font = '24px Jua';
+        ctx.fillText('쉬는시간 댄스 배틀 🎶', 24, 44);
+      } else if (state.stageTheme === 'outerspace') {
+        // Cosmic Deep Space
+        ctx.fillStyle = '#030712';
+        ctx.fillRect(0, 0, width, height);
+        // Twinkling stars
+        ctx.fillStyle = '#ffffff';
+        for (let i = 0; i < 40; i++) {
+          const sx = (Math.sin(i * 99 + state.beatTick * 0.05) * 0.5 + 0.5) * width;
+          const sy = (Math.cos(i * 33) * 0.5 + 0.5) * height;
+          ctx.fillRect(sx, sy, (i % 3) + 1, (i % 3) + 1);
+        }
+      }
+    }
+
+    function mainAnimationLoop(time) {
+      state.beatTick++;
+      const dpr = window.devicePixelRatio || 1;
+      const width = stageCanvas.width / dpr;
+      const height = stageCanvas.height / dpr;
+
+      // Clear & Draw Stage background
+      stageCtx.clearRect(0, 0, width, height);
+      renderStageTheme(stageCtx, width, height);
+
+      // Update & Draw All Dancers
+      state.dancers.forEach(dancer => {
+        dancer.update(time);
+        dancer.draw(stageCtx);
+      });
+
+      // Update & Draw Confetti Particles
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.update();
+        p.draw(stageCtx);
+        if (p.alpha <= 0) {
+          state.particles.splice(i, 1);
+        }
+      }
+
+      requestAnimationFrame(mainAnimationLoop);
+    }
+
+    function spawnCharacter() {
+      const sprite = extractCharacterSprite();
+      if (!sprite) return;
+
+      const newDancer = new Dancer(sprite, state.selectedDance);
+      state.dancers.push(newDancer);
+
+      // Visual & Audio Feedback
+      dancerCountLabel.innerText = state.dancers.length;
+      emptyHint.style.opacity = '0';
+      burstConfetti(newDancer.x, newDancer.y, 40);
+      playSpawnSound();
+      showToast(`🎉 새로운 댄서 합류 완료! (총 ${state.dancers.length}명)`);
+
+      // Automatically start background music if not yet playing
+      if (!state.isMusicPlaying) {
+        toggleMusic();
+      }
+    }
+
+    function removeDancerAt(index) {
+      if (index < 0 || index >= state.dancers.length) return;
+      const target = state.dancers[index];
+      burstConfetti(target.x, target.y, 35);
+      playPoofTypeSound();
+      state.dancers.splice(index, 1);
+      dancerCountLabel.innerText = state.dancers.length;
+      if (state.dancers.length === 0) {
+        emptyHint.style.opacity = '1';
+      }
+      showToast("댄서 1명이 퇴장했습니다 👋");
+    }
+
+    function removeLastDancer() {
+      if (state.dancers.length === 0) {
+        showToast("무대에 퇴장할 댄서가 없습니다.");
+        return;
+      }
+      removeDancerAt(state.dancers.length - 1);
+    }
+
+    // Touch & Mouse Stage Interaction (Dragging / Tossing / Deleting Dancers)
+    function getStagePointerPos(e) {
+      const rect = stageCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    stageCanvas.addEventListener('mousedown', (e) => {
+      const pos = getStagePointerPos(e);
+
+      // Check if delete badge (X) was clicked first
+      for (let i = state.dancers.length - 1; i >= 0; i--) {
+        const d = state.dancers[i];
+        if (d.isDeleteBtnClicked(pos.x, pos.y)) {
+          removeDancerAt(i);
+          return;
+        }
+      }
+
+      // Check dancer drag
+      for (let i = state.dancers.length - 1; i >= 0; i--) {
+        const d = state.dancers[i];
+        if (d.containsPoint(pos.x, pos.y)) {
+          state.activeDragDancer = d;
+          d.isDragged = true;
+          state.dragOffset.x = pos.x - d.x;
+          state.dragOffset.y = pos.y - d.y;
+          burstConfetti(pos.x, pos.y, 10);
+          playBoingSound();
+          break;
+        }
+      }
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!state.activeDragDancer) return;
+      const pos = getStagePointerPos(e);
+      state.activeDragDancer.x = pos.x - state.dragOffset.x;
+      state.activeDragDancer.y = pos.y - state.dragOffset.y;
+      state.activeDragDancer.groundY = Math.max(100, pos.y - state.dragOffset.y);
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (state.activeDragDancer) {
+        state.activeDragDancer.isDragged = false;
+        burstConfetti(state.activeDragDancer.x, state.activeDragDancer.y, 15);
+        state.activeDragDancer = null;
+      }
+    });
+
+    // Mobile touch equivalents
+    stageCanvas.addEventListener('touchstart', (e) => {
+      const pos = getStagePointerPos(e);
+
+      // 1. Check delete button touch
+      for (let i = state.dancers.length - 1; i >= 0; i--) {
+        const d = state.dancers[i];
+        if (d.isDeleteBtnClicked(pos.x, pos.y)) {
+          e.preventDefault();
+          removeDancerAt(i);
+          return;
+        }
+      }
+
+      // 2. Check dancer body drag
+      for (let i = state.dancers.length - 1; i >= 0; i--) {
+        const d = state.dancers[i];
+        if (d.containsPoint(pos.x, pos.y)) {
+          state.activeDragDancer = d;
+          d.isDragged = true;
+          state.dragOffset.x = pos.x - d.x;
+          state.dragOffset.y = pos.y - d.y;
+          burstConfetti(pos.x, pos.y, 12);
+          playBoingSound();
+          break;
+        }
+      }
+    }, { passive: false });
+
+    window.addEventListener('touchmove', (e) => {
+      if (!state.activeDragDancer) return;
+      e.preventDefault();
+      const pos = getStagePointerPos(e);
+      state.activeDragDancer.x = pos.x - state.dragOffset.x;
+      state.activeDragDancer.y = pos.y - state.dragOffset.y;
+      state.activeDragDancer.groundY = Math.max(100, pos.y - state.dragOffset.y);
+    }, { passive: false });
+
+    window.addEventListener('touchend', () => {
+      if (state.activeDragDancer) {
+        state.activeDragDancer.isDragged = false;
+        state.activeDragDancer = null;
+      }
+    });
+
+    function showToast(message) {
+      toastMsg.innerText = message;
+      toast.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toast._timeout);
+      toast._timeout = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+      }, 2400);
+    }
+
+    // Brush controls
+    brushSizeSlider.addEventListener('input', (e) => {
+      state.brushSize = parseInt(e.target.value, 10);
+      brushSizeVal.innerText = state.brushSize;
+    });
+
+    eraserBtn.addEventListener('click', () => {
+      state.isEraser = !state.isEraser;
+      if (state.isEraser) {
+        eraserBtn.classList.add('bg-pink-600', 'text-white', 'border-pink-400');
+        showToast("지우개 모드 선택됨");
+      } else {
+        eraserBtn.classList.remove('bg-pink-600', 'text-white', 'border-pink-400');
+        showToast("펜 그리기 모드");
+      }
+      setupPaletteUI();
+    });
+
+    // Dance style selection buttons
+    const danceButtons = document.querySelectorAll('.dance-style-btn');
+    danceButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        danceButtons.forEach((b) => {
+          b.classList.remove('active-dance', 'bg-pink-600', 'text-white');
+          b.classList.add('bg-slate-800', 'text-slate-300');
+        });
+        btn.classList.add('active-dance', 'bg-pink-600', 'text-white');
+        btn.classList.remove('bg-slate-800', 'text-slate-300');
+        state.selectedDance = btn.getAttribute('data-dance');
+      });
+    });
+
+    // Remove last dancer button event
+    removeLastDancerBtn.addEventListener('click', removeLastDancer);
+
+    // Clear all dancers
+    clearDancersBtn.addEventListener('click', () => {
+      if (state.dancers.length === 0) {
+        showToast("무대에 댄서가 아직 없습니다.");
+        return;
+      }
+      // Confetti burst across stage
+      const w = stageCanvas.width / (window.devicePixelRatio || 1);
+      const h = stageCanvas.height / (window.devicePixelRatio || 1);
+      burstConfetti(w * 0.3, h * 0.5, 25);
+      burstConfetti(w * 0.7, h * 0.5, 25);
+      playPoofTypeSound();
+
+      state.dancers = [];
+      dancerCountLabel.innerText = "0";
+      emptyHint.style.opacity = '1';
+      showToast("모든 댄서가 퇴장했습니다 👋");
+    });
+
+    // Change stage theme
+    stageThemeSelect.addEventListener('change', (e) => {
+      state.stageTheme = e.target.value;
+      const s1 = document.getElementById('spotlight1');
+      const s2 = document.getElementById('spotlight2');
+      if (state.stageTheme === 'chalkboard') {
+        s1.style.display = 'none';
+        s2.style.display = 'none';
+      } else {
+        s1.style.display = 'block';
+        s2.style.display = 'block';
+      }
+    });
+
+    // Drawing Canvas Bindings
+    paintCanvas.addEventListener('mousedown', startDrawing);
+    paintCanvas.addEventListener('mousemove', drawStroke);
+    window.addEventListener('mouseup', stopDrawing);
+
+    paintCanvas.addEventListener('touchstart', startDrawing, { passive: false });
+    paintCanvas.addEventListener('touchmove', drawStroke, { passive: false });
+    window.addEventListener('touchend', stopDrawing);
+
+    drawUndoBtn.addEventListener('click', undoDraw);
+    drawClearBtn.addEventListener('click', clearPaintCanvas);
+    cameraBtn.addEventListener('click', openCameraModal);
+    closeCameraModalBtn.addEventListener('click', closeCameraModal);
+    capturePhotoBtn.addEventListener('click', captureFromVideo);
+    fallbackFileBtn.addEventListener('click', () => {
+      closeCameraModal();
+      cameraInput.click();
+    });
+    cameraInput.addEventListener('change', handleCameraUpload);
+    quickPresetBtn.addEventListener('click', drawRandomPreset);
+    spawnBtn.addEventListener('click', spawnCharacter);
+    musicToggleBtn.addEventListener('click', toggleMusic);
+
+    // Keyboard Shortcuts (Ctrl+Z to Undo)
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        undoDraw();
+      }
+    });
+
+    window.onload = function() {
+      initPaintCanvas();
+      setupPaletteUI();
+      resizeStage();
+      window.addEventListener('resize', () => {
+        resizeStage();
+      });
+
+      // Start Stage Render Loop
+      requestAnimationFrame(mainAnimationLoop);
+
+      // Pre-draw a fun default friendly mascot so the canvas is never cold
+      setTimeout(() => {
+        drawRandomPreset();
+      }, 200);
+    };
+  </script>
+</body>
+</html>
